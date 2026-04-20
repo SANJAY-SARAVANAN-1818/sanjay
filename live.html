@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="{{ language or 'en' }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#1dd1b3">
+    <title>Vitscan AI | Live Stream</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        .camera-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            margin-top: 20px;
+        }
+        #videoElement {
+            width: 100%;
+            max-width: 600px;
+            border-radius: 20px;
+            border: 2px solid var(--line);
+            background: #000;
+        }
+        #resultBox {
+            padding: 20px;
+            border-radius: 18px;
+            background: white;
+            color: var(--navy);
+            width: 100%;
+            max-width: 600px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        .prediction-label {
+            font-size: 1.8rem;
+            color: var(--accent-dark);
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+        .confidence-label {
+            color: var(--muted);
+            font-size: 1.1rem;
+        }
+    </style>
+
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="/static/icon-192.png">
+</head>
+<body>
+    <main class="shell">
+        <nav class="topnav">
+            <a class="brand" href="/">
+                <span class="logo-mark" aria-hidden="true">V</span>
+                <span class="brand-text">Vitscan AI</span>
+            </a>
+            <div class="nav-links">
+                <a href="/">{{ ui.home }}</a>
+                <a href="/reports?language={{ language }}">{{ ui.view_reports }}</a>
+                <a href="/uploaded-images?language={{ language }}">{{ ui.view_uploads }}</a>
+                <a href="/live?language={{ language }}">Live Stream</a>
+                <a href="/logout?language={{ language }}">{{ ui.logout }}</a>
+            </div>
+        </nav>
+
+        <section class="hero">
+            <p class="eyebrow">Real-Time Insight</p>
+            <h1>Live Stream Prediction</h1>
+            <p class="lead">Processing live frames from your camera to detect visual heuristics.</p>
+        </section>
+
+        <section class="camera-container">
+            <video id="videoElement" autoplay playsinline></video>
+            <canvas id="canvasElement" style="display:none;"></canvas>
+            
+            <div id="resultBox">
+                <p>Waiting for camera stream...</p>
+            </div>
+            
+            <button type="button" id="stopCamera">Stop Camera</button>
+        </section>
+    </main>
+
+    <script>
+        const video = document.getElementById('videoElement');
+        const canvas = document.getElementById('canvasElement');
+        const ctx = canvas.getContext('2d');
+        const resultBox = document.getElementById('resultBox');
+        let stream = null;
+        let predictionInterval = null;
+
+        // Temporal Smoothing Array
+        const windowSize = 5;
+        let recentPredictions = [];
+
+        async function startCamera() {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+                video.srcObject = stream;
+                
+                video.onplay = () => {
+                    canvas.width = video.videoWidth;
+                    canvas.height = video.videoHeight;
+                    // Lower interval since we are smoothing 5 frames to give quicker updates without jumping
+                    predictionInterval = setInterval(sendFrame, 1500);
+                };
+            } catch (err) {
+                console.error("Camera error:", err);
+                resultBox.innerHTML = "<p>Camera access denied or unavailable.</p>";
+            }
+        }
+
+        async function sendFrame() {
+            if (!video.videoWidth) return;
+            
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const base64Image = canvas.toDataURL('image/jpeg', 0.8);
+            
+            try {
+                const response = await fetch('/api/predict_frame?language={{ language }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ image: base64Image })
+                });
+                
+                const data = await response.json();
+                
+                if (data.error) {
+                    resultBox.innerHTML = `<p style="color:var(--muted);">${data.error}</p>`;
+                    recentPredictions = []; // Clear history on error (face lost)
+                } else {
+                    recentPredictions.push(data);
+                    if (recentPredictions.length > windowSize) {
+                        recentPredictions.shift();
+                    }
+
+                    if (recentPredictions.length >= 3) {
+                        const labelCounts = {};
+                        recentPredictions.forEach(p => {
+                            labelCounts[p.label] = (labelCounts[p.label] || 0) + 1;
+                        });
+
+                        const dominantLabel = Object.keys(labelCounts).reduce((a, b) => labelCounts[a] > labelCounts[b] ? a : b);
+                        
+                        if (labelCounts[dominantLabel] >= 3) {
+                            const dominantPredictions = recentPredictions.filter(p => p.label === dominantLabel);
+                            const avgConfidence = dominantPredictions.reduce((acc, p) => acc + p.confidence, 0) / dominantPredictions.length;
+                            
+                            resultBox.innerHTML = `
+                                <div class="prediction-label">${dominantLabel}</div>
+                                <div class="confidence-label">Confidence: ${Math.round(avgConfidence)}%</div>
+                            `;
+                        } else {
+                            resultBox.innerHTML = `<p>Analyzing characteristics...</p>`;
+                        }
+                    } else {
+                        resultBox.innerHTML = `<p>Gathering frames...</p>`;
+                    }
+                }
+            } catch (error) {
+                console.error("Prediction error:", error);
+            }
+        }
+
+        document.getElementById('stopCamera').addEventListener('click', () => {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+            }
+            if (predictionInterval) {
+                clearInterval(predictionInterval);
+            }
+            resultBox.innerHTML = "<p>Camera stopped.</p>";
+        });
+
+        startCamera();
+    </script>
+    <script src="{{ url_for('static', filename='theme.js') }}"></script>
+
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function() {
+          navigator.serviceWorker.register('/sw.js').then(function(registration) {
+            console.log('ServiceWorker registration successful');
+          }, function(err) {
+            console.log('ServiceWorker registration failed: ', err);
+          });
+        });
+      }
+    </script>
+</body>
+</html>

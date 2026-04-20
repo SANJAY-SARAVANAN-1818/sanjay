@@ -1,0 +1,31 @@
+# Render Blueprint — https://render.com/docs/blueprint-spec
+# Dashboard: New → Blueprint → connect Git repo → apply this file.
+
+services:
+  - type: web
+    name: vitscan-ai
+    runtime: docker
+    region: oregon
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /login
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: VITSCAN_DATA_DIR
+        value: /data
+      - key: ADMIN_USER
+        value: admin
+      - key: ADMIN_PASS
+        value: admin123
+      # Optional: OPENAI_API_KEY for the AI assistant (set in Dashboard)
+      # - key: OPENAI_API_KEY
+      #   sync: false
+
+    # Free tier: filesystem is ephemeral (DB/uploads reset on redeploy).
+    # For persistence: upgrade instance + add disk, then uncomment:
+    # disk:
+    #   name: vitscan-data
+    #   mountPath: /data
+    #   sizeGB: 1

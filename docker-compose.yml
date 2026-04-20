@@ -1,0 +1,16 @@
+services:
+  web:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      # Required in production — use a long random string
+      SECRET_KEY: ${SECRET_KEY:-change-me-use-openssl-rand-hex-32}
+      VITSCAN_DATA_DIR: /data
+      # Optional: OPENAI_API_KEY for the assistant
+    volumes:
+      - vitscan_data:/data
+    restart: unless-stopped
+
+volumes:
+  vitscan_data:

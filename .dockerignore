@@ -1,0 +1,28 @@
+.venv
+venv
+__pycache__
+*.py[cod]
+*$py.class
+.git
+.gitignore
+.cursor
+*.md
+.env
+.env.*
+docker-data
+*.db-journal
+Thumbs.db
+.DS_Store
+
+# Local runtime data (use /data volume in Docker)
+uploads/
+reports/
+database.db
+
+# Accidental / bulky artifacts in workspace (not needed for the app)
+requirements_files/
+static_script_files/
+static_style_files/
+requirements.html
+static_script.js
+static_style.css

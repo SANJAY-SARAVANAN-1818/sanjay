@@ -1,0 +1,21 @@
+{
+  "name": "Vitscan AI",
+  "short_name": "Vitscan",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#08151b",
+  "theme_color": "#1dd1b3",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/static/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/static/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

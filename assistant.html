@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="{{ language or 'en' }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#1dd1b3">
+    <link rel="manifest" href="/manifest.json">
+    <title>Vitscan AI | AI Assistant</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="/static/icon-192.png">
+</head>
+<body>
+    <a class="skip-link" href="#assistant-main">Skip to assistant</a>
+    <main id="assistant-main" class="shell assistant-page" tabindex="-1">
+        <nav class="topnav" aria-label="Primary">
+            <a class="brand" href="/">
+                <span class="logo-mark" aria-hidden="true">V</span>
+                <span class="brand-text">Vitscan AI</span>
+            </a>
+            <div class="nav-links">
+                <a href="/">{{ ui.home }}</a>
+                <a href="/reports?language={{ language }}">{{ ui.view_reports }}</a>
+                <a href="/tracking?language={{ language }}">Tracking</a>
+                <a href="/assistant?language={{ language }}" aria-current="page">AI Assistant</a>
+                <a href="/logout?language={{ language }}">{{ ui.logout }}</a>
+            </div>
+        </nav>
+
+        <header class="assistant-hero">
+            <div class="assistant-hero-copy">
+                <p class="eyebrow">Local AI Chatbot</p>
+                <h1>Nutrition Guidance Assistant</h1>
+                <p class="lead">Ask about vitamins, diet, sleep, common symptoms, or how to use reports and tracking. Answers are educational only and do not replace a clinician.</p>
+                <div class="assistant-meta">
+                    <span class="meta-pill"><span class="meta-dot" aria-hidden="true"></span> Internet medical lookup with local fallback</span>
+                    <span class="meta-pill meta-pill--soft">Trusted-source search first, then local knowledge if the network is unavailable</span>
+                </div>
+            </div>
+            <aside class="assistant-tips" aria-label="Tips">
+                <p class="tips-title">Quick tips</p>
+                <ul class="tips-list">
+                    <li>Be specific (e.g. “foods high in iron” or “signs of dehydration”).</li>
+                    <li>Use <kbd>Ctrl</kbd> + <kbd>Enter</kbd> (or <kbd>Cmd</kbd> + <kbd>Enter</kbd>) to send.</li>
+                    <li>For emergencies, call your local emergency number—do not rely on this tool.</li>
+                </ul>
+            </aside>
+        </header>
+
+        <div class="assistant-layout">
+            <section class="panel app-panel assistant-input-panel" aria-labelledby="assistant-form-heading">
+                <div class="panel-heading panel-heading-tight assistant-panel-head">
+                    <div>
+                        <p class="panel-kicker" id="assistant-form-heading">Your question</p>
+                        <h2 class="assistant-form-title">What would you like to know?</h2>
+                    </div>
+                </div>
+
+                <p class="suggestions-label" id="chip-label">Try a suggestion</p>
+                <div class="suggestion-chips" role="group" aria-labelledby="chip-label">
+                    <button type="button" class="chip" data-suggestion="What foods are good sources of Vitamin D?">Vitamin D foods</button>
+                    <button type="button" class="chip" data-suggestion="What to eat for more iron in a vegetarian diet?">Iron (veg diet)</button>
+                    <button type="button" class="chip" data-suggestion="How can I improve sleep quality?">Sleep tips</button>
+                    <button type="button" class="chip" data-suggestion="What are signs I should see a doctor for chest pain?">When to seek care</button>
+                    <button type="button" class="chip" data-suggestion="How does report tracking work in this app?">App: tracking</button>
+                </div>
+
+                <form method="post" class="assistant-form upload-form login-form" data-assistant-form>
+                    <input type="hidden" name="language" value="{{ language }}">
+                    <div class="field-group field-group--grow">
+                        <label for="question">Question</label>
+                        <textarea id="question" name="question" rows="6" placeholder="e.g. What to eat for Vitamin C?" required>{{ question }}</textarea>
+                        <p class="field-hint" id="question-hint">Educational information only—not medical advice or diagnosis.</p>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="btn-secondary" id="assistant-clear" data-assistant-clear>Clear</button>
+                        <button type="submit" class="btn-primary" data-assistant-submit>
+                            <span class="btn-label">Ask Assistant</span>
+                            <span class="btn-spinner" aria-hidden="true"></span>
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="assistant-output {% if answer %}has-answer{% else %}is-empty{% endif %}" aria-live="polite">
+                {% if answer %}
+                <article class="chat-card" data-answer-card>
+                    <header class="chat-card-head">
+                        <div class="chat-avatar" aria-hidden="true">AI</div>
+                        <div class="chat-card-titles">
+                            <h2 class="chat-title">Assistant reply</h2>
+                            <p class="topic-line"><span class="topic-pill">{{ answer.topic|replace('_',' ')|title }}</span></p>
+                        </div>
+                        <button type="button" class="btn-ghost btn-copy" data-copy-answer>Copy</button>
+                    </header>
+                    <div class="answer-body" data-answer-text>{{ answer.answer }}</div>
+                    {% if answer.source_url %}
+                    <p class="answer-source">
+                        Source:
+                        <a href="{{ answer.source_url }}" target="_blank" rel="noopener noreferrer">
+                            {{ answer.source_title or answer.source_host or answer.source_url }}
+                        </a>
+                    </p>
+                    {% endif %}
+                    <p class="answer-disclaimer">This response is for general education. For personal diagnosis or treatment, consult a qualified professional.</p>
+                </article>
+                {% else %}
+                <div class="assistant-placeholder">
+                    <div class="placeholder-icon" aria-hidden="true"></div>
+                    <p class="placeholder-title">No reply yet</p>
+                    <p class="placeholder-text">Type a question and press <strong>Ask Assistant</strong>. Your answer will appear here with a topic label.</p>
+                </div>
+                {% endif %}
+            </section>
+        </div>
+    </main>
+    <script src="{{ url_for('static', filename='theme.js') }}"></script>
+    <script src="{{ url_for('static', filename='assistant.js') }}"></script>
+
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function() {
+          navigator.serviceWorker.register('/sw.js').then(function(registration) {
+            console.log('ServiceWorker registration successful');
+          }, function(err) {
+            console.log('ServiceWorker registration failed: ', err);
+          });
+        });
+      }
+    </script>
+</body>
+</html>
